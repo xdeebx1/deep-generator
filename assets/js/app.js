@@ -103,6 +103,52 @@ async function fetchWithProgress(url, onBytes) {
   }
 }
 
+/* ---- weights hosted in this repo: models/<name>.onnx.partNNN, joined automatically ---- */
+const REPO_RAW = 'https://raw.githubusercontent.com/xdeebx1/deep-generator/main/models/';
+const KEY_TO_FILE = { textEncoder: 'text_encoder', unet: 'unet', vaeDecoder: 'vae_decoder', vocab: 'vocab.json', merges: 'merges.txt' };
+let manifestPromise = null;
+
+async function getJson(urls) {
+  for (const u of urls) {
+    try {
+      const r = await fetch(u);
+      if (r.ok) return { json: await r.json(), base: u.replace(/manifest\.json$/, '') };
+    } catch {}
+  }
+  return null;
+}
+
+async function repoBuffer(key, onBytes) {
+  manifestPromise ||= getJson(['./models/manifest.json', REPO_RAW + 'manifest.json']);
+  const found = await manifestPromise;
+  if (!found) throw new Error('manifest not found');
+  const entry = found.json.files[KEY_TO_FILE[key]];
+  const parts = entry.parts || [{ name: KEY_TO_FILE[key], size: entry.size }];
+  const out = new Uint8Array(entry.size);
+  let offset = 0;
+  for (const part of parts) {
+    let buf = null;
+    for (const base of [found.base, REPO_RAW]) {
+      try {
+        const cache = await caches.open(CACHE_NAME).catch(() => null);
+        const url = base + part.name;
+        const hit = cache && (await cache.match(url));
+        const res = hit || (await fetch(url));
+        if (!res.ok) continue;
+        if (!hit && cache) cache.put(url, res.clone()).catch(() => {});
+        buf = new Uint8Array(await res.arrayBuffer());
+        if (buf.length === part.size) break;
+        buf = null;
+      } catch {}
+    }
+    if (!buf) throw new Error('part missing: ' + part.name);
+    out.set(buf, offset);
+    offset += buf.length;
+    onBytes(buf.length);
+  }
+  return out.buffer;
+}
+
 async function loadModel(model, onProgress) {
   if (state.model === model.id && state.sessions) return;
 
@@ -114,6 +160,19 @@ async function loadModel(model, onProgress) {
 
   for (const key of keys) {
     const url = fileUrl(model, key);
+    if (model.id === 'sd-turbo') {
+      try {
+        buffers[key] = await repoBuffer(key, (n) => {
+          onProgress(loaded + n, totalKnown);
+          loaded += n;
+        });
+        loaded -= buffers[key].byteLength;
+        loaded += buffers[key].byteLength;
+        continue;
+      } catch (err) {
+        console.warn('repo copy failed, falling back to Hugging Face:', err.message);
+      }
+    }
     buffers[key] = await fetchWithProgress(url, (received, total) => {
       if (total) sizes[key] = total;
       const done = loaded + received;

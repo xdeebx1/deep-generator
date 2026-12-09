@@ -2,7 +2,7 @@
 .cache/
 *.onnx
 *.pb
-models/
+!models/*.part*
 
 # dependencies
 node_modules/

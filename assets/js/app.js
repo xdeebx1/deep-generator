@@ -41,19 +41,36 @@ function warn(text) {
 
 /* ------------------------------------------------------------ WebGPU check */
 async function probeWebGPU() {
-  if (!navigator.gpu) return { ok: false, reason: 'المتصفح ده مش بيدعم WebGPU.' };
+  const ua = navigator.userAgent || '';
+  const mobile = /Android|iPhone|iPad|iPod|Mobile/i.test(ua) || (navigator.maxTouchPoints > 1 && /Mac/.test(ua));
+  const ram = navigator.deviceMemory || 0; // GB, Chrome only, capped at 8
+  if (!navigator.gpu) return { ok: false, mobile, ram, reason: mobile ? 'متصفح الموبايل ده مش بيدعم WebGPU (محتاج Chrome على أندرويد 12 أو أحدث، أو Safari 26 على آيفون).' : 'المتصفح ده مش بيدعم WebGPU.' };
   try {
     const adapter = await navigator.gpu.requestAdapter();
-    if (!adapter) return { ok: false, reason: 'مالقيتش كارت شاشة متاح لـ WebGPU.' };
+    if (!adapter) return { ok: false, mobile, ram, reason: 'مالقيتش كارت شاشة متاح لـ WebGPU.' };
     const info = adapter.info || {};
+    const maxBuffer = adapter.limits.maxBufferSize || 0;
+    const strong = !mobile && maxBuffer >= 2 ** 31 && (ram === 0 || ram >= 8);
     return {
       ok: true,
+      mobile,
+      ram,
+      maxBuffer,
+      strong,
       shaderF16: adapter.features.has('shader-f16'),
       label: [info.vendor, info.architecture].filter(Boolean).join(' ') || 'WebGPU',
     };
   } catch (err) {
-    return { ok: false, reason: `WebGPU مش شغال: ${err.message}` };
+    return { ok: false, mobile, ram, reason: `WebGPU مش شغال: ${err.message}` };
   }
+}
+
+function friendlyError(err, model) {
+  const m = String(err && err.message || err);
+  if (/memory|alloc|buffer|OOM|out of/i.test(m) || err instanceof RangeError)
+    return `الذاكرة خلصت وإحنا بنحمّل الموديل. ${model.id === 'sd-turbo' ? 'جرّب موديل Tiny-SD Lite الأخف، وأقفل التابات التانية.' : 'أقفل التابات والتطبيقات التانية وحاول تاني.'} (${m})`;
+  if (/Failed to fetch|NetworkError|part missing|manifest/i.test(m)) return `فشل تنزيل ملفات الموديل. اتأكد من النت وحاول تاني. (${m})`;
+  return `حصل خطأ: ${m}`;
 }
 
 /* --------------------------------------------------- model file downloading */
@@ -106,7 +123,6 @@ async function fetchWithProgress(url, onBytes) {
 /* ---- weights hosted in this repo: models/<name>.onnx.partNNN, joined automatically ---- */
 const REPO_RAW = 'https://raw.githubusercontent.com/xdeebx1/deep-generator/main/models/';
 const KEY_TO_FILE = { textEncoder: 'text_encoder', unet: 'unet', vaeDecoder: 'vae_decoder', vocab: 'vocab.json', merges: 'merges.txt' };
-let manifestPromise = null;
 
 async function getJson(urls) {
   for (const u of urls) {
@@ -118,9 +134,11 @@ async function getJson(urls) {
   return null;
 }
 
-async function repoBuffer(key, onBytes) {
-  manifestPromise ||= getJson(['./models/manifest.json', REPO_RAW + 'manifest.json']);
-  const found = await manifestPromise;
+const manifestPromises = {};
+async function repoBuffer(model, key, onBytes) {
+  const mf = model.manifest || 'manifest.json';
+  manifestPromises[mf] ||= getJson(['./models/' + mf, REPO_RAW + mf]);
+  const found = await manifestPromises[mf];
   if (!found) throw new Error('manifest not found');
   const entry = found.json.files[KEY_TO_FILE[key]];
   const parts = entry.parts || [{ name: KEY_TO_FILE[key], size: entry.size }];
@@ -160,9 +178,9 @@ async function loadModel(model, onProgress) {
 
   for (const key of keys) {
     const url = fileUrl(model, key);
-    if (model.id === 'sd-turbo') {
+    if (model.id === 'sd-turbo' || model.manifest) {
       try {
-        buffers[key] = await repoBuffer(key, (n) => {
+        buffers[key] = await repoBuffer(model, key, (n) => {
           onProgress(loaded + n, totalKnown);
           loaded += n;
         });
@@ -272,7 +290,7 @@ async function onGenerate() {
       steps,
       guidance: model.defaults.guidance,
       seed,
-      size: model.defaults.size,
+      size: state.mobile && model.id !== 'sd-turbo' ? 384 : model.defaults.size,
       onProgress: ({ stage, step, steps: total }) => {
         if (stage === 'text') setStatus('ترميز الوصف...');
         else if (stage === 'denoise') {
@@ -288,7 +306,7 @@ async function onGenerate() {
     setProgress(1, 1);
   } catch (err) {
     console.error(err);
-    setStatus(`حصل خطأ: ${err.message}`);
+    setStatus(friendlyError(err, model));
   } finally {
     state.busy = false;
     $('go').disabled = false;
@@ -307,7 +325,6 @@ async function onGenerate() {
     const option = document.createElement('option');
     option.value = model.id;
     option.textContent = `${model.label} — ${model.note}`;
-    if (model.id === DEFAULT_MODEL) option.selected = true;
     select.append(option);
   }
 
@@ -317,8 +334,20 @@ async function onGenerate() {
   });
 
   const gpu = await probeWebGPU();
+  state.mobile = gpu.mobile;
+  const pick = gpu.ok && gpu.strong ? 'sd-turbo' : 'tiny-sd-lite';
+  select.value = pick;
+  $('steps').value = MODELS[pick].defaults.steps;
+  if (gpu.ok) {
+    const gb = gpu.maxBuffer ? (gpu.maxBuffer / 2 ** 30).toFixed(1) : '?';
+    setStatus(`فحص الجهاز: ${gpu.mobile ? 'موبايل' : 'كمبيوتر'}، ${gpu.label}، رام ${gpu.ram || 'غير معروف'} جيجا، أكبر بفر ${gb} جيجا. الموديل المختار: ${MODELS[pick].label}.`);
+    if (!gpu.strong) warn(gpu.mobile
+      ? 'جهازك موبايل: اخترنا الموديل الخفيف (~600 ميجا بدل 2.5 جيجا) وصورة أصغر (384). متصفحات الموبايل بتحدد الذاكرة، فلو الصفحة قفلت وحدها جرّب تقفل التابات التانية. SD-Turbo غالباً مش هيشتغل على الموبايل.'
+      : 'كارت الشاشة أو الرام مش كفاية لـ SD-Turbo غالباً، اخترنا الموديل الخفيف. تقدر تجرّب SD-Turbo بنفسك من القايمة.');
+  }
+  select.addEventListener('change', () => { if (select.value === 'sd-turbo' && gpu.ok && !gpu.strong) warn('SD-Turbo محتاج كارت شاشة قوي ورام 8 جيجا أو أكتر. ممكن يفشل على جهازك.'); });
   if (!gpu.ok) {
-    warn(`${gpu.reason} افتح الصفحة في Chrome أو Edge حديث (نسخة 113 أو أحدث) على ويندوز.`);
+    warn(`${gpu.reason} جرّب Chrome أو Edge حديث على ويندوز، أو Chrome على أندرويد 12+.`);
     $('go').disabled = true;
     setStatus('WebGPU مش متاح، التوليد متوقف.');
     return;

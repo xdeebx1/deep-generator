@@ -52,6 +52,34 @@ export const MODELS = {
     licenceUrl: 'https://huggingface.co/stabilityai/sd-turbo/blob/main/LICENSE.md',
   },
 
+  'tiny-sd-lite': {
+    id: 'tiny-sd-lite',
+    label: 'Tiny-SD Lite',
+    labelAr: 'تايني لايت',
+    note: 'للموبايل واللابتوب الضعيف (~600 ميجا)',
+    noteEn: 'q4 Tiny-SD + TAESD, ~600 MB, 8 steps',
+    repo: 'vikasghodke/tiny-sd-webgpu-500mb',
+    source: 'segmind/tiny-sd',
+    manifest: 'manifest-lite.json',
+    downloadBytes: 595000000,
+    vaeScaleFactor: 0.18215,
+    latentChannels: 4,
+    outputRange: 'unit',
+    cfgMode: 'split',
+    io: { embeds: 'float32', sample: 'float32', timestep: 'int64', timestepDims: [1], latent: 'float32', inputIds: 'int32' },
+    scheduler: SD_EULER,
+    defaults: { steps: 8, guidance: 1, size: 512 },
+    files: {
+      textEncoder: 'text_encoder_q4.onnx',
+      unet: 'unet_q4.onnx',
+      vaeDecoder: 'taesd_decoder_fp16.onnx',
+      vocab: `${HF}/RanaLLC/tiny-sd-onnx-fp16/resolve/main/tokenizer/vocab.json`,
+      merges: `${HF}/RanaLLC/tiny-sd-onnx-fp16/resolve/main/tokenizer/merges.txt`,
+    },
+    licence: 'CreativeML OpenRAIL-M',
+    licenceUrl: 'https://huggingface.co/spaces/CompVis/stable-diffusion-license',
+  },
+
   'tiny-sd': {
     id: 'tiny-sd',
     label: 'Tiny-SD',
@@ -81,5 +109,6 @@ export const MODELS = {
 export const DEFAULT_MODEL = 'sd-turbo';
 
 export function fileUrl(model, key) {
+  if (/^https?:/.test(model.files[key])) return model.files[key];
   return `${HF}/${model.repo}/resolve/main/${model.files[key]}`;
 }

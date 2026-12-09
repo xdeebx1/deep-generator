@@ -1,0 +1,11 @@
+<!doctype html><meta charset="utf-8"><pre id="o">running</pre>
+<script type="module">
+const o=document.getElementById('o');
+try{
+const m=await (await fetch('../models/manifest'+(location.search.includes('lite')?'-lite':'')+'.json')).json();
+const e=m.files[new URLSearchParams(location.search).get('f')||'vae_decoder']; const out=new Uint8Array(e.size); let off=0,n=0;
+for(const p of e.parts){const b=new Uint8Array(await (await fetch('../models/'+p.name)).arrayBuffer()); if(b.length!==p.size) throw new Error('size '+p.name); out.set(b,off); off+=b.length; n++;}
+const h=[...new Uint8Array(await crypto.subtle.digest('SHA-256',out))].map(x=>x.toString(16).padStart(2,'0')).join('');
+o.textContent='JOIN '+n+' parts, '+off+' bytes, sha256 '+(h===e.sha256?'MATCH':'MISMATCH')+' '+h;
+}catch(err){o.textContent='ERR '+err.message}
+</script>

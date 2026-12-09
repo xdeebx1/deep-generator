@@ -119,6 +119,35 @@ http://localhost:8000
 - `vocab.json`: `e089ad92ba36837a0d31433e555c8f45fe601ab5c221d4f607ded32d9f7a4349`
 - `merges.txt`: `9fd691f7c8039210e0fced15865466c65820d09b63988b0174bfe25de299051a`
 
+
+### Tiny-SD Lite (للموبايل واللابتوب الضعيف) — `models/manifest-lite.json`
+
+q4 Tiny-SD + TAESD، حوالي 600 ميجا، ترخيص CreativeML OpenRAIL-M. الصفحة بتختاره أوتوماتيك لو الجهاز موبايل أو كارت الشاشة ضعيف.
+
+**text_encoder** (124,458,576 بايت) كامل: `29684c90c22ced25340dec92842b24d929f0b9b9d4f7d74906d5a4ee45fcdc91`
+
+| الجزء | الحجم | sha256 |
+| --- | --- | --- |
+| `lite_text_encoder.onnx.part000` | 88,000,000 | `dbe0842ecfee5850bdae9679e9a17e2a56e0f7c937f3be047f4f5b1a99ee7352` |
+| `lite_text_encoder.onnx.part001` | 36,458,576 | `edb5cf440c5552ce07cf886e7306bd2d725b91183c5f974cf7cf3001564dfa61` |
+
+**unet** (465,898,384 بايت) كامل: `e18af251c9bb02ce1542e0b9741d1082aacab5b9746f9643610d0c5fb8384c03`
+
+| الجزء | الحجم | sha256 |
+| --- | --- | --- |
+| `lite_unet.onnx.part000` | 88,000,000 | `752e09a4250acd3be0fa6e7bdbc1b58edbbf1f9c4b1ae04f444863bf80cac5dd` |
+| `lite_unet.onnx.part001` | 88,000,000 | `f4d5c79af08bedc64cb589991a32cabc52338aa91628d8b84fe1e2cde5bb7b2e` |
+| `lite_unet.onnx.part002` | 88,000,000 | `c7c76d4927b345c95d96e1aa4c5d211a126b8a16d30973f3f798a88285183d9a` |
+| `lite_unet.onnx.part003` | 88,000,000 | `4500e2e2f1fdc462d78e4a8bb35beb25c92b1a687ac74f90f3ae6a6ee331fd36` |
+| `lite_unet.onnx.part004` | 88,000,000 | `6119341078fc578ef2ab1ba4502557aec80ae80a80076ccaa8907cfca7fff1e0` |
+| `lite_unet.onnx.part005` | 25,898,384 | `4b4a8e3a488e865faf2508e902c223b5e37b643f462c45a0a62ecd5e1e13f402` |
+
+**vae_decoder** (4,912,790 بايت) كامل: `6cd8bd0c8bdc748ff40b407033a1d1c5a3c6381a135505f0bb919e2c3d8e47bb`
+
+| الجزء | الحجم | sha256 |
+| --- | --- | --- |
+| `lite_vae_decoder.onnx.part000` | 4,912,790 | `6cd8bd0c8bdc748ff40b407033a1d1c5a3c6381a135505f0bb919e2c3d8e47bb` |
+
 ### ترخيص
 
 SD-Turbo ترخيصه غير تجاري (Stability AI Non-Commercial Research Community Licence): للاستخدام الشخصي بس.

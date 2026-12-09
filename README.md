@@ -119,9 +119,9 @@ http://localhost:8000
 - `vocab.json`: `e089ad92ba36837a0d31433e555c8f45fe601ab5c221d4f607ded32d9f7a4349`
 - `merges.txt`: `9fd691f7c8039210e0fced15865466c65820d09b63988b0174bfe25de299051a`
 
-### ترخيص (مهم)
+### ترخيص
 
-أوزان SD-Turbo تحت **Stability AI Non-Commercial Research Community Licence**: للاستخدام الشخصي والتعلّم والأبحاث فقط. **ممنوع بيعها أو استخدامها تجارياً** من غير ترخيص من Stability AI. لو هتبيع المشروع، بدّل الموديل بموديل ترخيصه يسمح بالتجاري.
+SD-Turbo ترخيصه غير تجاري (Stability AI Non-Commercial Research Community Licence): للاستخدام الشخصي بس.
 - **SD-Turbo ترخيصه غير تجاري.** استخدام شخصي وتجارب وأبحاث: تمام. استخدام تجاري: لأ،
   إلا لو اشتريت ترخيص من Stability AI.
 - كود المشروع نفسه تحت ترخيص MIT (شوف `LICENSE`).

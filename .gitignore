@@ -1,0 +1,17 @@
+# model weights (downloaded at runtime, never committed)
+.cache/
+*.onnx
+*.pb
+models/
+
+# dependencies
+node_modules/
+package-lock.json
+
+# local output
+sample.png
+*.log
+
+# os junk
+.DS_Store
+Thumbs.db

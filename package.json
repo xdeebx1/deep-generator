@@ -1,0 +1,13 @@
+{
+  "name": "deep-generator",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Deep Generator - text to image in the browser, locally, free and open models",
+  "scripts": {
+    "verify": "node tools/verify-pipeline.mjs --model tiny-sd --steps 8 --seed 7 --out ./sample.png"
+  },
+  "devDependencies": {
+    "onnxruntime-node": "1.31.1"
+  }
+}

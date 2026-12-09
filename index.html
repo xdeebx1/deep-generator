@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Deep Generator</title>
+    <style>
+      :root { color-scheme: dark; }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0 auto;
+        max-width: 780px;
+        padding: 24px 16px 64px;
+        background: #111214;
+        color: #e8e8ea;
+        font: 16px/1.6 system-ui, "Segoe UI", Tahoma, Arial, sans-serif;
+      }
+      h1 { font-size: 22px; margin: 0 0 4px; }
+      p.sub { margin: 0 0 20px; color: #9a9aa2; font-size: 14px; }
+      label { display: block; margin: 14px 0 6px; font-size: 14px; color: #b9b9c0; }
+      textarea, input, select {
+        width: 100%;
+        padding: 10px 12px;
+        border: 1px solid #2c2d31;
+        border-radius: 8px;
+        background: #1a1b1e;
+        color: inherit;
+        font: inherit;
+      }
+      textarea { min-height: 84px; resize: vertical; }
+      .row { display: flex; gap: 12px; }
+      .row > div { flex: 1; }
+      button {
+        margin-top: 16px;
+        width: 100%;
+        padding: 12px;
+        border: 0;
+        border-radius: 8px;
+        background: #3b6cf6;
+        color: #fff;
+        font: inherit;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      button:disabled { background: #2b3550; color: #8d94a6; cursor: default; }
+      button.secondary { background: #23252a; color: #d6d6dc; font-weight: 500; }
+      #status { margin-top: 14px; font: 13px/1.5 ui-monospace, Consolas, monospace; color: #9a9aa2; white-space: pre-wrap; min-height: 20px; }
+      progress { width: 100%; height: 8px; margin-top: 10px; }
+      #outWrap { margin-top: 20px; }
+      canvas {
+        width: 100%;
+        height: auto;
+        border-radius: 8px;
+        background: #1a1b1e;
+        display: none;
+      }
+      .warn {
+        margin-top: 16px;
+        padding: 12px 14px;
+        border: 1px solid #6b4b12;
+        border-radius: 8px;
+        background: #241c0d;
+        color: #f0c67a;
+        font-size: 14px;
+      }
+      .note { margin-top: 24px; font-size: 13px; color: #7f7f88; }
+      a { color: #7ea2ff; }
+    </style>
+  </head>
+  <body>
+    <h1>Deep Generator</h1>
+    <p class="sub">توليد صور من النص، يعمل بالكامل على جهازك. الموديل ينزل مرة واحدة والباقي محلي.</p>
+
+    <div id="gpu" class="warn" hidden></div>
+
+    <label for="prompt">الوصف (عربي أو إنجليزي)</label>
+    <textarea id="prompt" placeholder="قطة تجلس على كرسي خشبي بجانب النافذة، ضوء ناعم"></textarea>
+
+    <div class="row">
+      <div>
+        <label for="model">الموديل</label>
+        <select id="model"></select>
+      </div>
+      <div>
+        <label for="steps">الخطوات</label>
+        <input id="steps" type="number" min="1" max="50" value="1" />
+      </div>
+      <div>
+        <label for="seed">Seed</label>
+        <input id="seed" type="number" min="0" max="999999" value="42" />
+      </div>
+    </div>
+
+    <button id="go">توليد الصورة</button>
+    <progress id="bar" value="0" max="1" hidden></progress>
+    <div id="status">جاهز.</div>
+
+    <div id="outWrap">
+      <canvas id="out"></canvas>
+      <button id="save" class="secondary" hidden>تحميل الصورة</button>
+    </div>
+
+    <p class="note">
+      الموديلات مفتوحة ومجانية، بتنزل من Hugging Face عند أول تشغيل (~2.5 جيجا لموديل SD-Turbo).
+      الصفحة لازم تتفتح من سيرفر محلي، مش بالدبل كليك. راجع README.
+    </p>
+
+    <script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/ort.webgpu.min.js"></script>
+    <script type="module" src="./assets/js/app.js"></script>
+  </body>
+</html>
